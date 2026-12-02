@@ -21,6 +21,7 @@ const { createBookingPaymentCheckout } = require('./booking-checkout');
 const { refundBookingPayment } = require('./refund-booking-payment');
 const { syncCheckoutSessionFromStripe } = require('./stripe-checkout-sync');
 const { balanceDueCalendarFields } = require('./customer-payment-schedule');
+const { getAdminDashboardStats } = require('./admin-dashboard-stats');
 const zohoBooks = require('./zoho-books');
 const zohoOAuth = require('./zoho-oauth');
 const {
@@ -2240,6 +2241,17 @@ router.delete('/media/:id', (req, res) => {
     portalDb.deleteSiteMediaAsset(id);
     audit(req.portalUser.id, 'site_media.delete', 'site_media', id, {});
     res.status(204).send();
+});
+
+// --- Dashboard ---
+
+router.get('/dashboard', (req, res) => {
+    try {
+        res.json(getAdminDashboardStats());
+    } catch (err) {
+        console.error('[portal] admin/dashboard', err);
+        jsonError(res, 'internal_error', err.message || 'Could not load dashboard stats', 500);
+    }
 });
 
 // --- Enquiries (contact form leads) ---

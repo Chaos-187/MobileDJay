@@ -3405,6 +3405,83 @@ const portalDb = {
         return row ? portalDb.materializeEnquiry(row) : null;
     },
 
+    getAdminDashboardBookingCounts() {
+        return (
+            db
+                .prepare(
+                    `SELECT
+                        SUM(CASE WHEN completed_at IS NOT NULL AND TRIM(completed_at) != '' THEN 1 ELSE 0 END) AS completed_total,
+                        SUM(
+                            CASE
+                                WHEN completed_at IS NOT NULL AND TRIM(completed_at) != ''
+                                AND datetime(completed_at) >= datetime('now', '-30 days')
+                                THEN 1
+                                ELSE 0
+                            END
+                        ) AS completed_last_30_days,
+                        SUM(
+                            CASE
+                                WHEN status = 'confirmed'
+                                AND (completed_at IS NULL OR TRIM(completed_at) = '')
+                                THEN 1
+                                ELSE 0
+                            END
+                        ) AS confirmed_active,
+                        SUM(
+                            CASE
+                                WHEN status = 'pending'
+                                AND (completed_at IS NULL OR TRIM(completed_at) = '')
+                                THEN 1
+                                ELSE 0
+                            END
+                        ) AS pending_bookings,
+                        SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled_total,
+                        SUM(
+                            CASE
+                                WHEN status = 'confirmed'
+                                AND (completed_at IS NULL OR TRIM(completed_at) = '')
+                                AND datetime(start_datetime) >= datetime('now')
+                                AND datetime(start_datetime) <= datetime('now', '+7 days')
+                                THEN 1
+                                ELSE 0
+                            END
+                        ) AS events_next_7_days,
+                        SUM(
+                            CASE
+                                WHEN status = 'confirmed'
+                                AND (completed_at IS NULL OR TRIM(completed_at) = '')
+                                AND datetime(start_datetime) >= datetime('now')
+                                AND datetime(start_datetime) <= datetime('now', '+30 days')
+                                THEN 1
+                                ELSE 0
+                            END
+                        ) AS events_next_30_days
+                     FROM bookings`
+                )
+                .get() || {}
+        );
+    },
+
+    countBookingPaymentsPending() {
+        const row = db
+            .prepare(
+                `SELECT COUNT(*) AS n FROM booking_payments WHERE status IN ('pending', 'processing')`
+            )
+            .get();
+        return row && row.n != null ? Number(row.n) : 0;
+    },
+
+    countActiveCustomers() {
+        const row = db
+            .prepare(
+                `SELECT COUNT(*) AS n FROM users
+                 WHERE role = 'customer'
+                   AND (disabled_at IS NULL OR TRIM(disabled_at) = '')`
+            )
+            .get();
+        return row && row.n != null ? Number(row.n) : 0;
+    },
+
     getEnquiryChannelStats() {
         const rows = db
             .prepare(

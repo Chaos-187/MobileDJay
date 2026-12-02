@@ -968,10 +968,19 @@ router.post('/users/:id/payments/reconcile', async (req, res) => {
 
 // --- Bookings ---
 
+function parseAdminBookingsCompletedQuery(raw) {
+    if (raw == null || raw === '') return undefined;
+    const s = String(raw).trim().toLowerCase();
+    if (s === '1' || s === 'true' || s === 'yes') return true;
+    if (s === '0' || s === 'false' || s === 'no') return false;
+    return undefined;
+}
+
 router.get('/bookings', (req, res) => {
     const rows = portalDb.listBookingsAdmin({
         customer_id: req.query.customer_id,
         status: req.query.status,
+        completed: parseAdminBookingsCompletedQuery(req.query.completed),
         start_from: req.query.start_from,
         start_to: req.query.start_to,
         limit: req.query.limit,
